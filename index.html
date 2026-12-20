@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Our Family Story — Interactive 3D E-Card</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Elegant Serif + Clean Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FDF8F3',
+            cream: '#F6ECE2',
+            blush: '#E8C5B8',
+            rosegold: '#C88D7C',
+            champagne: '#D9B675',
+            burgundy: '#5C2235',
+            plum: '#3E1624',
+            ink: '#2E1A21',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #fffaf4 0%, #f5e6da 45%, #e8d2c6 100%);
+      color: #2e1a21;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Animated warm background aura */
+    .bg-aura {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .aura-orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(80px);
+      opacity: 0.45;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .aura-orb-1 {
+      width: 42vw;
+      height: 42vw;
+      background: radial-gradient(circle, rgba(217, 182, 117, 0.55), transparent 70%);
+      top: -10%;
+      left: -8%;
+    }
+    .aura-orb-2 {
+      width: 48vw;
+      height: 48vw;
+      background: radial-gradient(circle, rgba(200, 141, 124, 0.48), transparent 70%);
+      bottom: -15%;
+      right: -10%;
+      animation-delay: -6s;
+    }
+    .aura-orb-3 {
+      width: 34vw;
+      height: 34vw;
+      background: radial-gradient(circle, rgba(92, 34, 53, 0.18), transparent 70%);
+      top: 38%;
+      left: 35%;
+      animation-delay: -11s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, -30px) scale(1.08); }
+    }
+
+    /* 3D Stage & Perspective */
+    .stage-3d {
+      perspective: 1800px;
+      perspective-origin: center center;
+    }
+
+    .card-stack {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      min-height: 580px;
+      transform-style: preserve-3d;
+    }
+
+    @media (max-width: 768px) {
+      .card-stack {
+        min-height: 680px;
+      }
+    }
+
+    /* Individual 3D Page */
+    .ecard-page {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      min-height: 100%;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease, filter 0.65s ease;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(80px, 0, -220px) rotateY(-28deg) scale(0.92);
+      filter: blur(2px);
+    }
+
+    .ecard-page.prev {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(-110px, 0, -240px) rotateY(32deg) scale(0.9);
+      filter: blur(2px);
+    }
+
+    .ecard-page.active {
+      position: relative;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0) rotateY(0deg) scale(1);
+      filter: blur(0);
+      z-index: 10;
+    }
+
+    /* Interactive 3D Tilt Wrapper inside active page */
+    .tilt-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 560px;
+      border-radius: 28px;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.3s ease;
+      background: linear-gradient(145deg, rgba(255, 252, 248, 0.88), rgba(248, 236, 226, 0.78));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(217, 182, 117, 0.45);
+      box-shadow:
+        0 30px 60px -15px rgba(62, 22, 36, 0.22),
+        0 12px 24px -10px rgba(92, 34, 53, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+    }
+
+    .tilt-card.cover-theme {
+      background: linear-gradient(135deg, #4b1a2b 0%, #6a263d 48%, #3c1421 100%);
+      color: #fdf8f3;
+      border: 1.5px solid rgba(217, 182, 117, 0.65);
+    }
+
+    /* Glossy dynamic sheen overlay */
+    .sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 28px;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.35), transparent 55%);
+      z-index: 5;
+    }
+
+    .tilt-card:hover .sheen {
+      opacity: 1;
+    }
+
+    /* 3D Depth Layers */
+    .depth-1 { transform: translateZ(20px); }
+    .depth-2 { transform: translateZ(38px); }
+    .depth-3 { transform: translateZ(56px); }
+
+    /* Decorative Floating 3D Accents */
+    .float-slow {
+      animation: floatGentle 6s ease-in-out infinite;
+    }
+    .float-med {
+      animation: floatGentle 4.5s ease-in-out infinite reverse;
+    }
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0px) rotate(0deg) translateZ(45px); }
+      50% { transform: translateY(-10px) rotate(3deg) translateZ(55px); }
+    }
+
+    /* Gold shimmer text */
+    .gold-text {
+      background: linear-gradient(120deg, #f3d9a4 0%, #d9b675 35%, #fff0c8 50%, #c89752 80%, #f3d9a4 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 6s linear infinite;
+    }
+    @keyframes shimmerText {
+      to { background-position: 200% center; }
+    }
+
+    /* Edit Mode Visual Styling */
+    body.edit-mode [data-editable] {
+      outline: 1.5px dashed rgba(200, 141, 124, 0.85);
+      outline-offset: 4px;
+      border-radius: 6px;
+      background-color: rgba(255, 255, 255, 0.25);
+      cursor: text;
+      transition: background-color 0.2s, outline-color 0.2s, box-shadow 0.2s;
+    }
+    body.edit-mode .cover-theme [data-editable] {
+      outline-color: rgba(243, 217, 164, 0.85);
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+    body.edit-mode [data-editable]:hover {
+      background-color: rgba(217, 182, 117, 0.18);
+    }
+    body.edit-mode [data-editable]:focus {
+      outline: 2px solid #d9b675;
+      background-color: rgba(255, 255, 255, 0.55);
+      color: #2e1a21;
+      box-shadow: 0 0 0 4px rgba(217, 182, 117, 0.25);
+    }
+    body.edit-mode .cover-theme [data-editable]:focus {
+      background-color: rgba(62, 22, 36, 0.85);
+      color: #fdf8f3;
+    }
+
+    /* Subtle corner ornament borders */
+    .corner-frame {
+      position: absolute;
+      inset: 14px;
+      border: 1px solid rgba(217, 182, 117, 0.35);
+      border-radius: 20px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Toast notification */
+    #toast {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+
+    /* Particle Canvas */
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Photo frame styling */
+    .photo-frame {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3px solid rgba(217, 182, 117, 0.6);
+      box-shadow: 0 18px 36px -12px rgba(62, 22, 36, 0.28);
+      background: linear-gradient(135deg, #f3e3d6, #e5cbbd);
+    }
+
+    /* Hide scrollbar cleanly where needed */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- Warm Animated Ambient Aura -->
+  <div class="bg-aura">
+    <div class="aura-orb aura-orb-1"></div>
+    <div class="aura-orb aura-orb-2"></div>
+    <div class="aura-orb aura-orb-3"></div>
+  </div>
+
+  <!-- Golden Sparkles & Floating Petals Canvas -->
+  <canvas id="particleCanvas"></canvas>
+  <!-- Confetti Burst Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Top Navigation & Control Bar -->
+  <header class="relative z-30 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-burgundy text-champagne flex items-center justify-center shadow-lg border border-champagne/40">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-serif text-lg sm:text-xl font-bold text-burgundy leading-tight">Our Family Story</h1>
+        <p class="text-[11px] sm:text-xs text-burgundy/70 tracking-wider uppercase font-medium" id="pageIndicatorText">Page 1 of 6 • Cover</p>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- Edit Mode Toggle -->
+      <button id="toggleEditBtn" class="flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-md border bg-white/85 text-burgundy border-champagne/60 hover:bg-white cursor-pointer">
+        <svg id="editIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+        </svg>
+        <span id="editBtnLabel">Edit Text</span>
+      </button>
+
+      <!-- Share / Preview Clean View -->
+      <button id="previewBtn" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-burgundy text-ivory hover:bg-plum shadow-md transition-all cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+        </svg>
+        Done / Preview
+      </button>
+
+      <!-- Reset Button -->
+      <button id="resetBtn" title="Reset all text & photos to default" class="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/70 text-burgundy/80 border border-blush hover:bg-white hover:text-burgundy transition-all shadow-sm cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span class="hidden sm:inline">Reset</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Edit Mode Helper Banner -->
+  <div id="editBanner" class="hidden relative z-30 max-w-4xl mx-auto px-4 mb-2">
+    <div class="bg-burgundy/95 text-ivory text-xs sm:text-sm px-4 py-2 rounded-2xl shadow-lg border border-champagne/40 flex flex-wrap items-center justify-center gap-2 text-center">
+      <span class="inline-block w-2 h-2 rounded-full bg-champagne animate-pulse"></span>
+      <span><strong>Edit Mode Active:</strong> Click any dashed text to customize it. Swap photos with the button on each photo. All edits save automatically!</span>
+    </div>
+  </div>
+
+  <!-- Main 3D Card Stage -->
+  <main class="relative z-20 flex-1 flex items-center justify-center px-4 sm:px-6 py-4 sm:py-6">
+    <div class="stage-3d w-full flex justify-center">
+      <div class="card-stack" id="cardStack">
+        <!-- Pages are rendered dynamically via JavaScript -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Pagination & Controls -->
+  <footer class="relative z-30 w-full max-w-5xl mx-auto px-4 sm:px-6 pb-5 pt-2 flex flex-col items-center gap-3">
+    <div class="flex items-center justify-between w-full max-w-xl bg-white/75 backdrop-blur-md border border-champagne/50 rounded-full px-3 py-2 shadow-lg">
+      <!-- Previous Button -->
+      <button id="prevBtn" class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-burgundy hover:bg-cream disabled:opacity-35 disabled:cursor-not-allowed transition-all cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Prev
+      </button>
+
+      <!-- Page Dots -->
+      <div id="pageDots" class="flex items-center gap-2"></div>
+
+      <!-- Next Button -->
+      <button id="nextBtn" class="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-burgundy text-ivory hover:bg-plum disabled:opacity-35 disabled:cursor-not-allowed shadow-sm transition-all cursor-pointer">
+        Next
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+
+    <p class="text-[11px] text-burgundy/60 font-medium text-center">
+      Tip: Move your cursor over the card for 3D tilt • Use arrow keys or swipe to turn pages
+    </p>
+  </footer>
+
+  <!-- Custom Modal for Image URL / Upload -->
+  <div id="photoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-plum/60 backdrop-blur-sm">
+    <div class="bg-ivory border border-champagne/60 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-serif text-xl font-bold text-burgundy">Update Family Photo</h3>
+        <button id="closePhotoModal" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-burgundy cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-burgundy/70 mb-1.5">Upload from Device</label>
+          <input type="file" id="photoFileInput" accept="image/*" class="block w-full text-xs text-burgundy file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-burgundy file:text-ivory hover:file:bg-plum cursor-pointer" />
+        </div>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-blush"></div>
+          <span class="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-burgundy/50 font-semibold">Or paste image URL</span>
+          <div class="flex-grow border-t border-blush"></div>
+        </div>
+
+        <div>
+          <input type="url" id="photoUrlInput" placeholder="https://example.com/photo.jpg" class="w-full px-4 py-2.5 rounded-xl bg-white border border-blush focus:outline-none focus:ring-2 focus:ring-champagne text-sm text-ink" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="cancelPhotoBtn" class="px-4 py-2 rounded-full text-xs font-semibold text-burgundy hover:bg-cream cursor-pointer">Cancel</button>
+          <button id="savePhotoUrlBtn" class="px-5 py-2 rounded-full text-xs font-semibold bg-burgundy text-ivory hover:bg-plum shadow cursor-pointer">Save Photo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Toast Notification -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 translate-y-6 opacity-0 pointer-events-none z-50 bg-burgundy text-ivory text-xs sm:text-sm font-medium px-5 py-2.5 rounded-full shadow-xl border border-champagne/40">
+    Saved!
+  </div>
+
+  <!-- Custom Confirm Reset Modal (No native confirm/alert) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-plum/60 backdrop-blur-sm">
+    <div class="bg-ivory border border-champagne/60 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-cream text-burgundy flex items-center justify-center mx-auto mb-3 text-xl">↺</div>
+      <h3 class="font-serif text-xl font-bold text-burgundy mb-2">Reset E-Card?</h3>
+      <p class="text-sm text-ink/75 mb-5">This will restore all text, traits, and photos back to the original heartfelt family template.</p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="cancelResetBtn" class="px-5 py-2 rounded-full text-xs font-semibold bg-cream text-burgundy hover:bg-blush/50 cursor-pointer">Keep My Edits</button>
+        <button id="confirmResetBtn" class="px-5 py-2 rounded-full text-xs font-semibold bg-burgundy text-ivory hover:bg-plum shadow cursor-pointer">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'taman_family_ecard_v1';
+
+    // Default 6-page content tailored for Taman's family
+    const defaultData = {
+      cover: {
+        eyebrow: 'A Keepsake Digital E-Card',
+        title: 'Our Family Story',
+        subtitle: 'Six Hearts, One Home, Endless Love',
+        tagline: 'Every chapter of our lives is brighter because we walk it together. Turn the pages to celebrate the pillars, warmth, laughter, and blessings that make our family truly extraordinary.',
+        familyBadge: 'Crafted with Love • 2026 Edition',
+        cta: 'Turn Page & Begin',
+      },
+      members: [
+        {
+          id: 'dad',
+          pageLabel: 'Dad',
+          relation: 'Father • Our Pillar of Strength',
+          name: 'Papa (Dad)',
+          roleQuote: '“Steady like a mountain, wise like time, and always one step ahead to protect us.”',
+          description:
+            'Thank you for being our constant anchor and guide. From calm morning walks filled with thoughtful conversations to helping plan our family’s biggest dreams, your quiet strength and unwavering support make every challenge feel possible.',
+          memoryLabel: 'Favorite Shared Moment',
+          memory: 'Our peaceful morning walks together, talking about life, ideas, and planning our next family adventure.',
+          photo: 'https://placehold.co/600x750/5C2235/F3D9A4?text=Papa+%E2%99%A5',
+          accentEmoji: '🌿',
+          traits: ['Steady Pillar', 'Morning Walk Partner', 'Wise Advisor', 'Family Planner'],
+        },
+        {
+          id: 'mom',
+          pageLabel: 'Mom',
+          relation: 'Mother • The Heart of Our Home',
+          name: 'Maa (Mom)',
+          roleQuote: '“Home isn’t a place on a map—it’s wherever your warmth and smile welcome us.”',
+          description:
+            'You turn ordinary days into cherished memories with your unconditional love, endless patience, and care. From our sweetest childhood moments to every encouraging word today, you are the gentle heartbeat holding our whole family together.',
+          memoryLabel: 'What Makes You Special',
+          memory: 'Your magical ability to make everyone feel heard, comforted, and deeply loved the moment we walk in.',
+          photo: 'https://placehold.co/600x750/C88D7C/FFFFFF?text=Maa+%E2%99%A5',
+          accentEmoji: '🌸',
+          traits: ['Unconditional Love', 'Heart of Home', 'Endless Warmth', 'Best Listener'],
+        },
+        {
+          id: 'dadi',
+          pageLabel: 'Dadi',
+          relation: 'Grandmother • Timeless Grace',
+          name: 'Dadi Ji',
+          roleQuote: '“Your blessings are the quiet shield that surrounds our family every single day.”',
+          description:
+            'With every timeless story, warm smile, and heartfelt blessing, you bring wisdom and deep joy into our household. Your presence connects our past to our future and reminds us of the beauty of love passed down through generations.',
+          memoryLabel: 'Cherished Gift',
+          memory: 'Listening to your stories filled with laughter, grace, and life lessons we will carry forever.',
+          photo: 'https://placehold.co/600x750/8A5A44/FDF8F3?text=Dadi+Ji+%E2%9C%A8',
+          accentEmoji: '✨',
+          traits: ['Timeless Wisdom', 'Loving Blessings', 'Storyteller', 'Grace & Joy'],
+        },
+        {
+          id: 'sister',
+          pageLabel: 'Sister',
+          relation: 'Elder Sister • Partner in Crime',
+          name: 'Didi (Elder Sister)',
+          roleQuote: '“Built-in best friend, keeper of secrets, and master of turning chaos into laughter.”',
+          description:
+            'Life is infinitely more fun with you around! From playful teasing and unforgettable inside jokes to always having my back when it matters most, thank you for being both my biggest cheerleader and my lifelong partner in crime.',
+          memoryLabel: 'Unforgettable Vibe',
+          memory: 'Late-night laughs, spontaneous plans, and knowing we will always be on each other’s team.',
+          photo: 'https://placehold.co/600x750/6A263D/F6ECE2?text=Didi+%E2%99%A5',
+          accentEmoji: '💫',
+          traits: ['Partner in Crime', 'Endless Laughter', 'Protective Heart', 'Best Friend'],
+        },
+      ],
+      closing: {
+        eyebrow: 'Final Chapter • Together Forever',
+        name: 'With Love, Taman',
+        title: 'Grateful for Every Single One of You',
+        message:
+          'No matter how far life takes us or how busy the days become, you will always be my safest harbor and my proudest blessing. Thank you for shaping who I am with your love, strength, humor, and grace. Here’s to a lifetime more of memories together.',
+        quote: '“Family is not just an important thing—it is everything.”',
+        buttonText: 'Send Love & Sparkles',
+        signature: 'Forever Yours • Our Family',
+      },
+    };
+
+    // State
+    let appData = loadData();
+    let currentPage = 0; // 0 = Cover, 1-4 = Members, 5 = Closing
+    const totalPages = 6;
+    let isEditMode = false;
+    let activePhotoMemberIndex = null;
+
+    // Load from localStorage safely
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.warn('Could not load saved edits:', e);
+      }
+      return JSON.parse(JSON.stringify(defaultData));
+    }
+
+    function saveData(showNotification = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        if (showNotification) showToast('Changes saved automatically');
+      } catch (e) {
+        console.warn('Could not save edits:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-6');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-6');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // Build all 6 pages into the 3D card stack
+    function renderPages() {
+      const stack = document.getElementById('cardStack');
+      stack.innerHTML = '';
+
+      // PAGE 0: Cover Page
+      const coverEl = document.createElement('section');
+      coverEl.className = 'ecard-page';
+      coverEl.dataset.page = 0;
+      coverEl.innerHTML = `
+        <div class="tilt-card cover-theme flex flex-col items-center justify-center text-center p-8 sm:p-14 min-h-[560px]">
+          <div class="sheen"></div>
+          <div class="corner-frame"></div>
+
+          <!-- Floating 3D decorative accents -->
+          <div class="absolute top-10 left-10 text-champagne/70 text-3xl float-slow pointer-events-none select-none">✦</div>
+          <div class="absolute bottom-12 right-12 text-champagne/60 text-4xl float-med pointer-events-none select-none">❦</div>
+          <div class="absolute top-16 right-16 text-blush/50 text-2xl float-med pointer-events-none select-none">✧</div>
+          <div class="absolute bottom-16 left-14 text-blush/40 text-2xl float-slow pointer-events-none select-none">♥</div>
+
+          <div class="relative z-10 max-w-2xl mx-auto flex flex-col items-center gap-5 depth-2">
+            <span data-editable="cover.eyebrow" class="px-4 py-1.5 rounded-full text-[11px] sm:text-xs uppercase tracking-[0.25em] font-semibold bg-white/10 border border-champagne/50 text-champagne">
+              ${escapeHtml(appData.cover.eyebrow)}
+            </span>
+
+            <h2 data-editable="cover.title" class="font-serif text-4xl sm:text-6xl md:text-7xl font-bold gold-text leading-tight drop-shadow-md">
+              ${escapeHtml(appData.cover.title)}
+            </h2>
+
+            <p data-editable="cover.subtitle" class="font-display italic text-xl sm:text-3xl text-cream/95 tracking-wide">
+              ${escapeHtml(appData.cover.subtitle)}
+            </p>
+
+            <div class="w-24 h-px bg-gradient-to-r from-transparent via-champagne to-transparent my-1"></div>
+
+            <p data-editable="cover.tagline" class="text-sm sm:text-base text-ivory/80 leading-relaxed max-w-xl font-light">
+              ${escapeHtml(appData.cover.tagline)}
+            </p>
+
+            <div class="mt-4 depth-3">
+              <button onclick="goToPage(1)" class="group inline-flex items-center gap-3 px-8 py-3.5 rounded-full bg-gradient-to-r from-champagne via-[#e7c98d] to-champagne text-plum font-bold text-sm sm:text-base shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                <span data-editable="cover.cta" onclick="if(isEditMode){event.stopPropagation();}">${escapeHtml(appData.cover.cta)}</span>
+                <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+              </button>
+            </div>
+
+            <p data-editable="cover.familyBadge" class="mt-4 text-[11px] uppercase tracking-[0.2em] text-champagne/80 font-medium">
+              ${escapeHtml(appData.cover.familyBadge)}
+            </p>
+          </div>
+        </div>
+      `;
+      stack.appendChild(coverEl);
+
+      // PAGES 1–4: Family Members
+      appData.members.forEach((member, idx) => {
+        const pageNum = idx + 1;
+        const pageEl = document.createElement('section');
+        pageEl.className = 'ecard-page';
+        pageEl.dataset.page = pageNum;
+
+        const traitsHtml = member.traits
+          .map(
+            (trait, tIdx) => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cream border border-champagne/50 text-burgundy shadow-sm">
+              <span data-editable="members.${idx}.traits.${tIdx}">${escapeHtml(trait)}</span>
+              ${
+                isEditMode
+                  ? `<button onclick="removeTrait(${idx}, ${tIdx})" title="Remove tag" class="text-burgundy/60 hover:text-burgundy font-bold ml-0.5 cursor-pointer">×</button>`
+                  : ''
+              }
+            </span>
+          `
+          )
+          .join('');
+
+        pageEl.innerHTML = `
+          <div class="tilt-card p-6 sm:p-10 min-h-[560px] flex flex-col justify-center">
+            <div class="sheen"></div>
+            <div class="corner-frame"></div>
+
+            <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center">
+              <!-- Photo Column -->
+              <div class="md:col-span-5 flex flex-col items-center depth-2">
+                <div class="photo-frame w-full max-w-[260px] sm:max-w-[300px] aspect-[4/5] group">
+                  <img
+                    src="${escapeHtml(member.photo)}"
+                    alt="${escapeHtml(member.name)}"
+                    onerror="this.src='https://placehold.co/600x750/5C2235/F3D9A4?text=Family+Photo'"
+                    class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div class="absolute top-3 left-3 w-10 h-10 rounded-full bg-ivory/90 backdrop-blur flex items-center justify-center text-lg shadow-md border border-champagne/40">
+                    ${member.accentEmoji}
+                  </div>
+                  <!-- Swap Photo Overlay (Visible on hover or edit mode) -->
+                  <button
+                    onclick="openPhotoModal(${idx})"
+                    class="${isEditMode ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-burgundy/90 text-ivory text-xs font-semibold shadow-lg border border-champagne/50 whitespace-nowrap cursor-pointer hover:bg-plum"
+                  >
+                    📷 Change Photo
+                  </button>
+                </div>
+              </div>
+
+              <!-- Content Column -->
+              <div class="md:col-span-7 flex flex-col gap-3.5 text-center md:text-left depth-1">
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                  <span class="px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.2em] font-bold bg-burgundy text-champagne shadow-sm">
+                    Chapter 0${pageNum}
+                  </span>
+                  <span data-editable="members.${idx}.relation" class="text-xs sm:text-sm font-semibold text-rosegold uppercase tracking-wider">
+                    ${escapeHtml(member.relation)}
+                  </span>
+                </div>
+
+                <h2 data-editable="members.${idx}.name" class="font-serif text-3xl sm:text-5xl font-bold text-burgundy leading-tight">
+                  ${escapeHtml(member.name)}
+                </h2>
+
+                <p data-editable="members.${idx}.roleQuote" class="font-display italic text-lg sm:text-xl text-burgundy/80 leading-snug">
+                  ${escapeHtml(member.roleQuote)}
+                </p>
+
+                <p data-editable="members.${idx}.description" class="text-sm sm:text-[15px] text-ink/85 leading-relaxed">
+                  ${escapeHtml(member.description)}
+                </p>
+
+                <!-- Highlight Memory Box -->
+                <div class="bg-white/65 backdrop-blur-sm border border-champagne/45 rounded-2xl p-4 shadow-inner text-left">
+                  <p data-editable="members.${idx}.memoryLabel" class="text-[11px] uppercase tracking-widest font-bold text-rosegold mb-1">
+                    ${escapeHtml(member.memoryLabel)}
+                  </p>
+                  <p data-editable="members.${idx}.memory" class="text-xs sm:text-sm text-ink/90 leading-relaxed italic">
+                    ${escapeHtml(member.memory)}
+                  </p>
+                </div>
+
+                <!-- Trait Tags -->
+                <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-1">
+                  ${traitsHtml}
+                  ${
+                    isEditMode
+                      ? `<button onclick="addTrait(${idx})" class="px-3 py-1 rounded-full text-xs font-semibold border border-dashed border-burgundy/60 text-burgundy hover:bg-cream cursor-pointer">+ Add Tag</button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        stack.appendChild(pageEl);
+      });
+
+      // PAGE 5: Closing Page
+      const closingEl = document.createElement('section');
+      closingEl.className = 'ecard-page';
+      closingEl.dataset.page = 5;
+      closingEl.innerHTML = `
+        <div class="tilt-card cover-theme flex flex-col items-center justify-center text-center p-8 sm:p-14 min-h-[560px]">
+          <div class="sheen"></div>
+          <div class="corner-frame"></div>
+
+          <div class="absolute top-12 right-12 text-champagne/70 text-3xl float-slow pointer-events-none select-none">✦</div>
+          <div class="absolute bottom-14 left-12 text-blush/50 text-3xl float-med pointer-events-none select-none">♥</div>
+
+          <div class="relative z-10 max-w-2xl mx-auto flex flex-col items-center gap-4 depth-2">
+            <span data-editable="closing.eyebrow" class="px-4 py-1.5 rounded-full text-[11px] uppercase tracking-[0.25em] font-semibold bg-white/10 border border-champagne/50 text-champagne">
+              ${escapeHtml(appData.closing.eyebrow)}
+            </span>
+
+            <h2 data-editable="closing.title" class="font-serif text-3xl sm:text-5xl font-bold gold-text leading-tight">
+              ${escapeHtml(appData.closing.title)}
+            </h2>
+
+            <p data-editable="closing.message" class="text-sm sm:text-base text-ivory/85 leading-relaxed max-w-xl font-light mt-1">
+              ${escapeHtml(appData.closing.message)}
+            </p>
+
+            <div class="bg-white/10 border border-champagne/40 rounded-2xl px-6 py-4 my-2 max-w-lg backdrop-blur-sm">
+              <p data-editable="closing.quote" class="font-display italic text-xl sm:text-2xl text-cream">
+                ${escapeHtml(appData.closing.quote)}
+              </p>
+            </div>
+
+            <div class="depth-3 mt-1">
+              <button onclick="if(!isEditMode) launchConfetti();" class="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-gradient-to-r from-champagne via-[#f0d59c] to-champagne text-plum font-bold text-sm sm:text-base shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                <span>✨</span>
+                <span data-editable="closing.buttonText">${escapeHtml(appData.closing.buttonText)}</span>
+                <span>❤️</span>
+              </button>
+            </div>
+
+            <div class="mt-3 space-y-1">
+              <p data-editable="closing.name" class="font-serif text-xl sm:text-2xl font-semibold text-champagne">
+                ${escapeHtml(appData.closing.name)}
+              </p>
+              <p data-editable="closing.signature" class="text-[11px] uppercase tracking-[0.25em] text-ivory/65">
+                ${escapeHtml(appData.closing.signature)}
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+      stack.appendChild(closingEl);
+
+      applyEditableAttributes();
+      attachTiltListeners();
+      updatePagePositions();
+      renderDots();
+    }
+
+    function escapeHtml(str) {
+      if (typeof str !== 'string') return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Apply contenteditable when in Edit Mode
+    function applyEditableAttributes() {
+      document.body.classList.toggle('edit-mode', isEditMode);
+      const editables = document.querySelectorAll('[data-editable]');
+      editables.forEach((el) => {
+        el.setAttribute('contenteditable', isEditMode ? 'true' : 'false');
+        el.setAttribute('spellcheck', 'false');
+        if (!el._boundEdit) {
+          el._boundEdit = true;
+          el.addEventListener('blur', () => {
+            const path = el.dataset.editable;
+            setDeepValue(appData, path, el.textContent.trim());
+            saveData(true);
+          });
+        }
+      });
+
+      document.getElementById('editBanner').classList.toggle('hidden', !isEditMode);
+      document.getElementById('previewBtn').classList.toggle('hidden', !isEditMode);
+      document.getElementById('previewBtn').classList.toggle('flex', isEditMode);
+      document.getElementById('editBtnLabel').textContent = isEditMode ? 'Editing...' : 'Edit Text';
+    }
+
+    function setDeepValue(obj, path, value) {
+      const keys = path.split('.');
+      let curr = obj;
+      for (let i = 0; i < keys.length - 1; i++) {
+        curr = curr[keys[i]];
+      }
+      curr[keys[keys.length - 1]] = value;
+    }
+
+    // Add / Remove trait tags
+    window.addTrait = function (memberIdx) {
+      appData.members[memberIdx].traits.push('New Trait');
+      saveData(true);
+      renderPages();
+    };
+
+    window.removeTrait = function (memberIdx, traitIdx) {
+      appData.members[memberIdx].traits.splice(traitIdx, 1);
+      saveData(true);
+      renderPages();
+    };
+
+    // Navigation
+    window.goToPage = function (idx) {
+      if (idx < 0 || idx >= totalPages) return;
+      currentPage = idx;
+      updatePagePositions();
+      renderDots();
+    };
+
+    function updatePagePositions() {
+      const pages = document.querySelectorAll('.ecard-page');
+      pages.forEach((p, idx) => {
+        p.classList.remove('active', 'prev');
+        if (idx === currentPage) {
+          p.classList.add('active');
+        } else if (idx < currentPage) {
+          p.classList.add('prev');
+        }
+      });
+
+      const names = ['Cover', ...appData.members.map((m) => m.pageLabel), 'Closing'];
+      document.getElementById('pageIndicatorText').textContent = `Page ${currentPage + 1} of ${totalPages} • ${names[currentPage]}`;
+      document.getElementById('prevBtn').disabled = currentPage === 0;
+      document.getElementById('nextBtn').disabled = currentPage === totalPages - 1;
+    }
+
+    function renderDots() {
+      const container = document.getElementById('pageDots');
+      container.innerHTML = '';
+      for (let i = 0; i < totalPages; i++) {
+        const dot = document.createElement('button');
+        dot.setAttribute('aria-label', `Go to page ${i + 1}`);
+        dot.className = `transition-all duration-300 rounded-full cursor-pointer ${
+          i === currentPage
+            ? 'w-7 h-2.5 bg-burgundy shadow-sm'
+            : 'w-2.5 h-2.5 bg-blush hover:bg-rosegold'
+        }`;
+        dot.addEventListener('click', () => goToPage(i));
+        container.appendChild(dot);
+      }
+    }
+
+    // 3D Tilt interaction on mouse move
+    function attachTiltListeners() {
+      const cards = document.querySelectorAll('.tilt-card');
+      cards.forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          if (isEditMode || window.innerWidth < 768) return;
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const rotateY = ((x - centerX) / centerX) * 6;
+          const rotateX = -((y - centerY) / centerY) * 5;
+
+          card.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+          card.style.setProperty('--mx', `${(x / rect.width) * 100}%`);
+          card.style.setProperty('--my', `${(y / rect.height) * 100}%`);
+        });
+
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+      });
+    }
+
+    // Photo Modal Logic
+    window.openPhotoModal = function (memberIdx) {
+      activePhotoMemberIndex = memberIdx;
+      document.getElementById('photoUrlInput').value = '';
+      document.getElementById('photoFileInput').value = '';
+      document.getElementById('photoModal').classList.remove('hidden');
+    };
+
+    function closePhotoModal() {
+      document.getElementById('photoModal').classList.add('hidden');
+      activePhotoMemberIndex = null;
+    }
+
+    document.getElementById('closePhotoModal').addEventListener('click', closePhotoModal);
+    document.getElementById('cancelPhotoBtn').addEventListener('click', closePhotoModal);
+
+    document.getElementById('savePhotoUrlBtn').addEventListener('click', () => {
+      const url = document.getElementById('photoUrlInput').value.trim();
+      if (url && activePhotoMemberIndex !== null) {
+        appData.members[activePhotoMemberIndex].photo = url;
+        saveData(true);
+        renderPages();
+      }
+      closePhotoModal();
+    });
+
+    document.getElementById('photoFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || activePhotoMemberIndex === null) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        appData.members[activePhotoMemberIndex].photo = ev.target.result;
+        saveData(true);
+        renderPages();
+        closePhotoModal();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Control buttons
+    document.getElementById('prevBtn').addEventListener('click', () => goToPage(currentPage - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => goToPage(currentPage + 1));
+
+    document.getElementById('toggleEditBtn').addEventListener('click', () => {
+      isEditMode = !isEditMode;
+      renderPages();
+      showToast(isEditMode ? 'Edit Mode ON — click any dashed text' : 'Clean Preview Mode');
+    });
+
+    document.getElementById('previewBtn').addEventListener('click', () => {
+      isEditMode = false;
+      renderPages();
+      showToast('Viewing clean gift preview');
+    });
+
+    // Reset modal
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.remove('hidden');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.add('hidden');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      appData = JSON.parse(JSON.stringify(defaultData));
+      isEditMode = false;
+      renderPages();
+      document.getElementById('resetModal').classList.add('hidden');
+      showToast('Restored default family story');
+    });
+
+    // Keyboard navigation (disabled when typing inside an editable field)
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.isContentEditable) return;
+      if (e.key === 'ArrowRight') goToPage(currentPage + 1);
+      if (e.key === 'ArrowLeft') goToPage(currentPage - 1);
+    });
+
+    // Touch swipe support for mobile
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (isEditMode) return;
+      const diff = touchStartX - e.changedTouches[0].screenX;
+      if (Math.abs(diff) > 55) {
+        if (diff > 0) goToPage(currentPage + 1);
+        else goToPage(currentPage - 1);
+      }
+    }, { passive: true });
+
+    // Ambient Golden Sparkle Particle System
+    const pCanvas = document.getElementById('particleCanvas');
+    const pCtx = pCanvas.getContext('2d');
+    let particles = [];
+
+    function resizeParticleCanvas() {
+      pCanvas.width = window.innerWidth;
+      pCanvas.height = window.innerHeight;
+    }
+
+    function initParticles() {
+      resizeParticleCanvas();
+      particles = Array.from({ length: 45 }, () => ({
+        x: Math.random() * pCanvas.width,
+        y: Math.random() * pCanvas.height,
+        r: Math.random() * 2.4 + 0.8,
+        dx: (Math.random() - 0.5) * 0.35,
+        dy: -Math.random() * 0.45 - 0.15,
+        alpha: Math.random() * 0.5 + 0.2,
+        pulse: Math.random() * Math.PI * 2,
+      }));
+    }
+
+    function animateParticles() {
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      particles.forEach((p) => {
+        p.x += p.dx;
+        p.y += p.dy;
+        p.pulse += 0.02;
+        if (p.y < -10) p.y = pCanvas.height + 10;
+        if (p.x < -10) p.x = pCanvas.width + 10;
+        if (p.x > pCanvas.width + 10) p.x = -10;
+
+        const currentAlpha = p.alpha * (0.65 + 0.35 * Math.sin(p.pulse));
+        pCtx.beginPath();
+        pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        pCtx.fillStyle = `rgba(217, 182, 117, ${currentAlpha})`;
+        pCtx.fill();
+      });
+      requestAnimationFrame(animateParticles);
+    }
+
+    // Celebratory Confetti Burst
+    const cCanvas = document.getElementById('confettiCanvas');
+    const cCtx = cCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiRunning = false;
+
+    window.launchConfetti = function () {
+      cCanvas.width = window.innerWidth;
+      cCanvas.height = window.innerHeight;
+      const colors = ['#D9B675', '#C88D7C', '#5C2235', '#F3D9A4', '#E8C5B8', '#FFFFFF'];
+      for (let i = 0; i < 120; i++) {
+        confettiPieces.push({
+          x: window.innerWidth / 2,
+          y: window.innerHeight * 0.55,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 14 - 5,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 10,
+          alpha: 1,
+        });
+      }
+      showToast('Sending lots of love & warm blessings ❤️');
+      if (!confettiRunning) {
+        confettiRunning = true;
+        animateConfetti();
+      }
+    };
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+      confettiPieces = confettiPieces.filter((p) => p.alpha > 0.02);
+      confettiPieces.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.rotation += p.vr;
+        p.alpha -= 0.008;
+
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rotation * Math.PI) / 180);
+        cCtx.globalAlpha = Math.max(p.alpha, 0);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        cCtx.restore();
+      });
+
+      if (confettiPieces.length > 0) {
+        requestAnimationFrame(animateConfetti);
+      } else {
+        confettiRunning = false;
+      }
+    }
+
+    window.addEventListener('resize', resizeParticleCanvas);
+
+    // Initialize App on Load
+    window.onload = function () {
+      initParticles();
+      animateParticles();
+      renderPages();
+    };
+  </script>
+</body>
+</html>
